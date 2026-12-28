@@ -78,7 +78,7 @@ class MuseDesktopClient {
     const timeout = setTimeout(() => controller.abort(), this.requestTimeoutMs);
     timeout.unref?.();
     const headers = { origin: EXTENSION_ORIGIN };
-    const options = { method, headers, signal: controller.signal };
+    const options = { method, headers, signal: controller.signal, redirect: 'error' };
     if (this.token) headers.authorization = 'Bearer ' + this.token;
     if (body !== undefined) {
       headers['content-type'] = 'application/json';
