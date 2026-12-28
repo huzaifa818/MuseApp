@@ -21,7 +21,7 @@ function render(status) {
   const bridge = currentStatus.desktopBridge;
   $('desktop-bridge-state').textContent = bridge?.ready
     ? 'Ready · 127.0.0.1:' + bridge.port
-    : 'Not available';
+    : (bridge?.message || 'Waiting for MuseDesktop…');
   $('connection-label').textContent = currentStatus.connected ? 'Connected' : 'Not connected';
 }
 
