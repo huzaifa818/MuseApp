@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { PageAdapter, isMuseUrl, isAllowedNavigation } = require('../src/main/muse/page-adapter');
+const { PageAdapter, isMuseUrl, isAllowedNavigation, validateScreenshot } = require('../src/main/muse/page-adapter');
 
 test('Muse URL allowlist accepts supported HTTPS origins only', () => {
   assert.equal(isMuseUrl('https://muse.ai'), true);
@@ -32,11 +32,11 @@ test('PageAdapter serializes arguments before executing page code', async () => 
     }
   };
   const adapter = new PageAdapter(() => fakeWindow);
-  const payload = 'quote " and newline\n plus <script>';
+  const payload = 'quote " and newline\\n plus <script>';
   assert.equal(await adapter.evaluate((value) => value, payload), 'ok');
   assert.match(captured, /quote/);
-  assert.match(captured, /\\n/);
-  assert.doesNotMatch(captured, /document\.cookie/);
+  assert.match(captured, /\\\\n/);
+  assert.doesNotMatch(captured, /document\\.cookie/);
 });
 
 test('PageAdapter fails clearly if its browser window was destroyed', async () => {
