@@ -1,54 +1,150 @@
-const { app, BrowserWindow, ipcMain, session } = require('electron');
+'use strict';
+
+const { app, BrowserWindow, ipcMain, dialog } = require('electron');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 const { MuseBrowserSession } = require('./muse/browser-session');
 
-let mainWindow;
-let muse;
+let mainWindow = null;
+let muse = null;
 let quitting = false;
 const logs = [];
+const rendererUrl = pathToFileURL(path.resolve(__dirname, '../renderer/index.html')).href;
+
+const hasSingleInstanceLock = app.requestSingleInstanceLock();
+if (!hasSingleInstanceLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+  });
+}
+
+function safeLog(message) {
+  return String(message)
+    .replace(/https?:\/\/[^\s]+/gi, '[URL]')
+    .replace(/(token|authorization|cookie|password)\s*[:=]\s*[^\r\n]+/gi, '$1=[redacted]')
+    .slice(0, 240);
+}
+
 function log(message) {
-  logs.unshift({ time: new Date().toISOString(), message: String(message) });
+  const entry = { time: new Date().toISOString(), message: safeLog(message) };
+  logs.unshift(entry);
   if (logs.length > 100) logs.pop();
-  mainWindow?.webContents.send('muse:log', logs.slice(0, 50));
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('muse:log', logs.slice(0, 50));
+  }
 }
-function broadcast() {
+
+function broadcast(status) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
-  mainWindow.webContents.send('muse:status', muse?.getStatus() || { connected: false, state: 'starting' });
+  mainWindow.webContents.send('muse:status', status || muse?.getStatus() || {
+    state: 'starting', connected: false, message: 'Starting MuseApp.'
+  });
 }
+
+function assertTrustedRenderer(event) {
+  if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) {
+    throw new Error('This action is only available from the MuseApp window.');
+  }
+  const senderUrl = event.senderFrame?.url || '';
+  if (senderUrl !== rendererUrl) {
+    throw new Error('Untrusted renderer rejected.');
+  }
+}
+
 function createWindow() {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.show();
+    mainWindow.focus();
+    return mainWindow;
+  }
+
   mainWindow = new BrowserWindow({
-    width: 1120, height: 760, minWidth: 900, minHeight: 620,
+    width: 1120,
+    height: 780,
+    minWidth: 820,
+    minHeight: 620,
+    show: false,
+    autoHideMenuBar: true,
     backgroundColor: '#10131b',
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
-      contextIsolation: true, nodeIntegration: false, sandbox: true
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
+      allowRunningInsecureContent: false,
+      webviewTag: false
     }
   });
-  mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'));
-  mainWindow.on('closed', () => { mainWindow = null; if (process.platform !== 'darwin' && !quitting) app.quit(); });
+
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    if (url !== rendererUrl) event.preventDefault();
+  });
+  mainWindow.webContents.on('render-process-gone', (_event, details) => {
+    log(`Main UI process stopped (${details.reason || 'unknown'}).`);
+  });
+  mainWindow.once('ready-to-show', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.show();
+  });
+  mainWindow.on('closed', () => {
+    mainWindow = null;
+    if (process.platform !== 'darwin' && !quitting) app.quit();
+  });
+
+  mainWindow.loadFile(path.join(__dirname, '../renderer/index.html')).catch((error) => {
+    log(`Could not load MuseApp interface: ${error.message}`);
+    dialog.showErrorBox('MuseApp could not start', 'The application interface could not be loaded. Reinstall MuseApp and try again.');
+    app.quit();
+  });
+  return mainWindow;
 }
+
 function registerIpc() {
-  ipcMain.handle('muse:status', () => muse.getStatus());
-  ipcMain.handle('muse:login', () => muse.show());
-  ipcMain.handle('muse:hide', () => muse.hide());
-  ipcMain.handle('muse:reconnect', async () => { const s = await muse.reconnect(); broadcast(); return s; });
-  ipcMain.handle('muse:disconnect', async () => { const s = await muse.disconnect(); broadcast(); return s; });
-  ipcMain.handle('muse:clear', async () => { const s = await muse.clearSession(); broadcast(); return s; });
-  ipcMain.handle('muse:send', async (_e, text) => {
-    if (typeof text !== 'string' || !text.trim() || text.length > 20000) throw new Error('Message must be 1-20,000 characters.');
-    return muse.sendMessage(text);
+  const handle = (channel, callback) => {
+    ipcMain.handle(channel, async (event, ...args) => {
+      assertTrustedRenderer(event);
+      return callback(...args);
+    });
+  };
+
+  handle('muse:status', () => muse.getStatus());
+  handle('muse:login', () => muse.show());
+  handle('muse:hide', () => muse.hide());
+  handle('muse:reconnect', () => muse.reconnect());
+  handle('muse:disconnect', () => muse.disconnect());
+  handle('muse:clear', () => muse.clearSession());
+  handle('muse:send', (text) => muse.sendMessage(text));
+  handle('muse:logs', () => logs.slice(0, 50));
+}
+
+if (hasSingleInstanceLock) {
+  app.whenReady().then(async () => {
+    muse = new MuseBrowserSession({ onStatus: broadcast, onLog: log });
+    registerIpc();
+    createWindow();
+    await muse.initialize();
+    broadcast(muse.getStatus());
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    });
+  }).catch((error) => {
+    log(`Startup failed: ${error.message}`);
+    dialog.showErrorBox('MuseApp startup failed', 'MuseApp could not initialize its private browser session. Restart the app and try again.');
+    app.quit();
   });
 }
-app.whenReady().then(async () => {
-  registerIpc();
-  muse = new MuseBrowserSession({
-    onStatus: broadcast,
-    onLog: log
-  });
-  createWindow();
-  await muse.initialize();
-  broadcast();
-  app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
+
+app.on('before-quit', () => {
+  quitting = true;
+  muse?.shutdown();
 });
-app.on('before-quit', () => { quitting = true; muse?.shutdown(); });
-app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});

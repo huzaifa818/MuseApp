@@ -1,22 +1,44 @@
 name: Build Windows
+
 on:
-  workflow_dispatch:
   push:
+    branches: [main, "fix/**"]
     tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-      - run: npm install --no-audit --no-fund
-      - run: npm run check
-      - run: npm test
-      - run: npm run build:win
-      - uses: actions/upload-artifact@v4
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Check JavaScript syntax
+        run: npm run check
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build Windows installer and portable app
+        run: npm run build:win
+
+      - name: Upload Windows builds
+        uses: actions/upload-artifact@v4
         with:
           name: MuseApp-Windows
           path: release/*
+          if-no-files-found: error
+          retention-days: 14
