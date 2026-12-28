@@ -54,6 +54,7 @@ test('automatically pairs with MuseDesktop and relays a task through the embedde
   assert.equal(calls[0].path, '/pair/auto');
   assert.equal(calls[0].options.method, 'POST');
   assert.equal(calls[0].options.headers.origin, EXTENSION_ORIGIN);
+  assert.equal(calls[0].options.redirect, 'error');
   assert.equal(calls[1].path, '/muse/heartbeat');
   assert.equal(sent.length, 1);
   assert.equal(sent[0].text, 'Open the requested app.');
