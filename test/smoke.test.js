@@ -15,6 +15,7 @@ test('package metadata is a pinned Windows desktop app', () => {
   assert.ok(p.build.win.target.includes('portable'));
   assert.equal(p.build.nsis.artifactName, 'MuseApp-${version}-${arch}-Setup.${ext}');
   assert.equal(p.build.portable.artifactName, 'MuseApp-${version}-${arch}-Portable.${ext}');
+  assert.match(p.scripts['build:win'], /--publish never/);
 });
 
 test('main renderer disables Node integration and enables isolation', () => {
