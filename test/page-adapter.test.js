@@ -34,9 +34,8 @@ test('PageAdapter serializes arguments before executing page code', async () => 
   const adapter = new PageAdapter(() => fakeWindow);
   const payload = 'quote " and newline\\n plus <script>';
   assert.equal(await adapter.evaluate((value) => value, payload), 'ok');
-  assert.match(captured, /quote/);
-  assert.match(captured, /\\\\n/);
-  assert.doesNotMatch(captured, /document\\.cookie/);
+  assert.ok(captured.includes(JSON.stringify([payload])));
+  assert.equal(captured.includes('document.cookie'), false);
 });
 
 test('PageAdapter fails clearly if its browser window was destroyed', async () => {
