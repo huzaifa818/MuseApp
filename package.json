@@ -1,26 +1,48 @@
 {
   "name": "museapp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Windows desktop app with a persistent Muse browser session",
+  "description": "Windows desktop companion with a private persistent Muse browser session",
+  "author": "huzaifa818",
   "main": "src/main/index.js",
+  "os": [
+    "win32"
+  ],
   "scripts": {
     "start": "electron .",
-    "check": "node --check src/main/index.js && node --check src/main/muse/browser-session.js && node --check src/main/muse/page-adapter.js && node --check src/preload/index.js && node --check src/renderer/app.js",
+    "check": "node --check src/main/index.js && node --check src/main/muse/browser-session.js && node --check src/main/muse/page-adapter.js && node --check src/main/muse/task-queue.js && node --check src/preload/index.js && node --check src/renderer/app.js && node --check src/main/muse/desktop-client.js",
     "test": "node --test",
-    "build:win": "electron-builder --win nsis portable"
+    "build:win": "electron-builder --win nsis portable --publish never"
   },
   "devDependencies": {
-    "electron": "^35.0.0",
-    "electron-builder": "^26.0.12"
+    "electron": "45.8.2",
+    "electron-builder": "26.18.1"
   },
   "build": {
     "appId": "com.museapp.desktop",
     "productName": "MuseApp",
     "asar": true,
-    "directories": { "output": "release" },
-    "files": ["src/**/*", "package.json"],
-    "win": { "target": ["nsis", "portable"], "artifactName": "MuseApp-${version}-${arch}.${ext}" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "artifactName": "MuseApp-${version}-${arch}-Setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "MuseApp-${version}-${arch}-Portable.${ext}"
+    }
   }
 }
