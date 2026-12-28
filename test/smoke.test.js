@@ -69,3 +69,10 @@ test('CI runs on pull requests and installs without a missing lockfile cache', (
   assert.match(source, /npm install/);
   assert.doesNotMatch(source, /cache:\s*npm/);
 });
+
+test('main process uses the built-in MuseDesktop client and does not host a second bridge server', () => {
+  const source = read('src/main/index.js');
+  assert.match(source, /MuseDesktopClient/);
+  assert.match(source, /new MuseDesktopClient/);
+  assert.doesNotMatch(source, /MuseDesktopBridge/);
+});
