@@ -4,7 +4,7 @@ const { app, BrowserWindow, ipcMain, dialog } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { MuseBrowserSession } = require('./muse/browser-session');
-const { MuseDesktopBridge } = require('./muse/desktop-bridge');
+const { MuseDesktopClient } = require('./muse/desktop-client');
 
 let mainWindow = null;
 let muse = null;
@@ -133,9 +133,9 @@ if (hasSingleInstanceLock) {
     registerIpc();
     createWindow();
     await muse.initialize();
-    desktopBridge = new MuseDesktopBridge({
-      appDataPath: app.getPath('appData'),
+    desktopBridge = new MuseDesktopClient({
       museSession: muse,
+      onStatus: () => broadcast(),
       onLog: log
     });
     await desktopBridge.start();
