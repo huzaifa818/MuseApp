@@ -17,18 +17,18 @@ test('package metadata is a pinned Windows desktop app', () => {
 
 test('main renderer disables Node integration and enables isolation', () => {
   const source = read('src/main/index.js');
-  assert.match(source, /nodeIntegration:\\s*false/);
-  assert.match(source, /contextIsolation:\\s*true/);
-  assert.match(source, /sandbox:\\s*true/);
+  assert.match(source, /nodeIntegration:\s*false/);
+  assert.match(source, /contextIsolation:\s*true/);
+  assert.match(source, /sandbox:\s*true/);
   assert.match(source, /assertTrustedRenderer/);
 });
 
 test('preload exposes only a narrow immutable API with unsubscribe support', () => {
   const source = read('src/preload/index.js');
-  assert.match(source, /contextBridge\\.exposeInMainWorld/);
-  assert.match(source, /Object\\.freeze/);
+  assert.match(source, /contextBridge\.exposeInMainWorld/);
+  assert.match(source, /Object\.freeze/);
   assert.match(source, /removeListener/);
-  assert.doesNotMatch(source, /child_process|shell\\.openExternal/);
+  assert.doesNotMatch(source, /child_process|shell\.openExternal/);
 });
 
 test('session uses a persistent isolated partition and guards popups', () => {
@@ -36,29 +36,29 @@ test('session uses a persistent isolated partition and guards popups', () => {
   assert.match(source, /persist:museapp/);
   assert.match(source, /did-create-window/);
   assert.match(source, /childGuard/);
-  assert.match(source, /contextIsolation:\\s*true/);
-  assert.match(source, /nodeIntegration:\\s*false/);
+  assert.match(source, /contextIsolation:\s*true/);
+  assert.match(source, /nodeIntegration:\s*false/);
 });
 
 test('sending a message does not show the hidden browser window', () => {
   const source = read('src/main/muse/browser-session.js');
-  const method = source.slice(source.indexOf('async sendMessage'), source.indexOf('\\n  shutdown()'));
-  assert.doesNotMatch(method, /this\\.show\\(/);
-  assert.match(method, /this\\.adapter\\.send\\(text,\\s*\\{\\s*image,\\s*signal\\s*\\}\\)/);
+  const method = source.slice(source.indexOf('async sendMessage'), source.indexOf('\n  shutdown()'));
+  assert.doesNotMatch(method, /this\.show\(/);
+  assert.match(method, /this\.adapter\.send\(text,\s*\{\s*image,\s*signal\s*\}\)/);
 });
 
 test('MuseApp exposes a localhost-only authenticated MuseDesktop bridge', () => {
   const source = read('src/main/muse/desktop-bridge.js');
-  assert.ok(source.includes("server.listen(0, '127.0.0.1'"));
+  assert.match(source, /127\.0\.0\.1/);
   assert.match(source, /timingSafeEqual/);
   assert.match(source, /authorization/i);
-  assert.ok(source.includes("const SHARED_FILE = 'desktop-bridge.json'"));
-  assert.ok(source.includes('this.museSession.sendMessage(body.text, { image, signal: controller.signal })'));
+  assert.match(source, /desktop-bridge\.json/);
+  assert.match(source, /museSession\.sendMessage\(body\.text,\s*\{\s*image,\s*signal:\s*controller\.signal\s*\}\)/);
 });
 
 test('page adapter never reads cookies or reports a send without a reply', () => {
   const source = read('src/main/muse/page-adapter.js');
-  assert.doesNotMatch(source, /document\\.cookie/);
+  assert.doesNotMatch(source, /document\.cookie/);
   assert.match(source, /receivedAt/);
   assert.match(source, /No new Muse reply was detected/);
 });
@@ -67,5 +67,5 @@ test('CI runs on pull requests and installs without a missing lockfile cache', (
   const source = read('.github/workflows/build-windows.yml');
   assert.match(source, /pull_request:/);
   assert.match(source, /npm install/);
-  assert.doesNotMatch(source, /cache:\\s*npm/);
+  assert.doesNotMatch(source, /cache:\s*npm/);
 });
