@@ -4,10 +4,13 @@ const { app, BrowserWindow, ipcMain, dialog } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { MuseBrowserSession } = require('./muse/browser-session');
+const { MuseDesktopBridge } = require('./muse/desktop-bridge');
 
 let mainWindow = null;
 let muse = null;
+let desktopBridge = null;
 let quitting = false;
+let shutdownRequested = false;
 const logs = [];
 const rendererUrl = pathToFileURL(path.resolve(__dirname, '../renderer/index.html')).href;
 
@@ -41,8 +44,9 @@ function log(message) {
 
 function broadcast(status) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
-  mainWindow.webContents.send('muse:status', status || muse?.getStatus() || {
-    state: 'starting', connected: false, message: 'Starting MuseApp.'
+  mainWindow.webContents.send('muse:status', {
+    ...(status || muse?.getStatus() || { state: 'starting', connected: false, message: 'Starting MuseApp.' }),
+    desktopBridge: desktopBridge?.getStatus() || { state: 'starting', ready: false }
   });
 }
 
@@ -129,6 +133,12 @@ if (hasSingleInstanceLock) {
     registerIpc();
     createWindow();
     await muse.initialize();
+    desktopBridge = new MuseDesktopBridge({
+      appDataPath: app.getPath('appData'),
+      museSession: muse,
+      onLog: log
+    });
+    await desktopBridge.start();
     broadcast(muse.getStatus());
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
@@ -140,9 +150,17 @@ if (hasSingleInstanceLock) {
   });
 }
 
-app.on('before-quit', () => {
+app.on('before-quit', (event) => {
+  if (shutdownRequested) return;
+  event.preventDefault();
+  shutdownRequested = true;
   quitting = true;
-  muse?.shutdown();
+  Promise.resolve(desktopBridge?.stop())
+    .catch((error) => log(`Could not stop the MuseDesktop bridge cleanly: ${error.message}`))
+    .finally(() => {
+      muse?.shutdown();
+      app.quit();
+    });
 });
 
 app.on('window-all-closed', () => {

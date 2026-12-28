@@ -53,3 +53,27 @@ test('PageAdapter validates requests and requires verified reply text', async ()
   adapter.evaluate = async () => ({ ok: true, accepted: true });
   await assert.rejects(adapter.send('Hello'), /verifiable text response/);
 });
+
+test('screenshot validation accepts PNG/JPEG data URLs and rejects arbitrary content', () => {
+  const encoded = Buffer.from('frame').toString('base64');
+  assert.equal(validateScreenshot('data:image/png;base64,' + encoded).startsWith('data:image/png'), true);
+  assert.equal(validateScreenshot('data:image/jpeg;base64,' + encoded).startsWith('data:image/jpeg'), true);
+  assert.equal(validateScreenshot(null), null);
+  assert.throws(() => validateScreenshot('data:image/svg+xml;base64,AAAA'), /PNG or JPEG/);
+  assert.throws(() => validateScreenshot('not-a-data-url'), /PNG or JPEG/);
+});
+
+test('PageAdapter forwards screenshot and cancellation metadata to the page adapter', async () => {
+  const adapter = new PageAdapter(() => null);
+  const image = 'data:image/png;base64,' + Buffer.from('screen').toString('base64');
+  let args;
+  adapter.evaluate = async (_fn, ...values) => {
+    args = values;
+    return { ok: true, text: 'Muse saw the screenshot.', receivedAt: '2026-12-28T00:00:00.000Z' };
+  };
+  const result = await adapter.send('Describe this screen', { image });
+  assert.equal(result.text, 'Muse saw the screenshot.');
+  assert.equal(args[0], 'Describe this screen');
+  assert.equal(args[2], image);
+  assert.match(args[3], /^[0-9a-f-]{36}$/);
+});

@@ -18,6 +18,10 @@ function render(status) {
   $('send').disabled = !currentStatus.connected || currentStatus.busy;
   $('send').textContent = currentStatus.busy ? 'Waiting for Muse…' : 'Send to Muse';
   $('browser-state').textContent = currentStatus.browserVisible ? 'Browser visible' : 'Browser hidden';
+  const bridge = currentStatus.desktopBridge;
+  $('desktop-bridge-state').textContent = bridge?.ready
+    ? 'Ready · 127.0.0.1:' + bridge.port
+    : 'Not available';
   $('connection-label').textContent = currentStatus.connected ? 'Connected' : 'Not connected';
 }
 

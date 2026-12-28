@@ -18,10 +18,12 @@ This repository provides an embedded-browser and verified-chat foundation. It is
 - Serialize requests so submissions cannot overwrite each other.
 - Pause monitoring without deleting the saved login, or explicitly clear the local session.
 - Keep the renderer isolated from Node.js and expose a narrow IPC API.
+- Publish a private, bearer-authenticated localhost bridge for MuseDesktop, with a per-launch random token in the current Windows user's AppData profile.
+- Accept MuseDesktop text prompts and optional PNG/JPEG screenshots, then return only a verified Muse reply. The bridge is loopback-only, has no browser CORS access, and is removed on clean shutdown.
 
 ### Not included yet
 
-This version does not execute desktop actions, capture or share the Windows screen, control other applications, or run the full MuseDesktop action/approval pipeline. Those features require a secure app-to-app integration with the existing [MuseDesktop](https://github.com/huzaifa818/MuseDesktop) execution engine. A successful Muse chat reply alone must never be treated as proof that a PC action was performed.
+MuseApp itself does not execute desktop actions, capture the Windows screen, or control other applications. It provides a private local bridge for the existing [MuseDesktop](https://github.com/huzaifa818/MuseDesktop) action engine. When MuseDesktop is configured to use Muse and MuseApp is running, MuseDesktop can send its prompt and its already-approved screenshot to MuseApp, receive the verified Muse reply, then continue through MuseDesktop's own action parser, policy checks and approval flow. A successful Muse chat reply alone must never be treated as proof that a PC action was performed.
 
 ## Requirements
 
@@ -77,4 +79,4 @@ Sign-in providers may open secure HTTPS pages during the sign-in flow. Page auto
 
 Muse's website is not a stable automation API. Composer and assistant-response selectors are based on the current web interface and can change. Message sending is only reported as successful after a new assistant response is detected and remains stable. If the page cannot be identified safely, MuseApp returns an error and does not silently retry the user's message.
 
-The complete desktop automation pipeline remains in MuseDesktop and is not wired into this repository yet. Do not use this build as a claim that every Windows desktop action is already supported.
+Desktop actions are executed by MuseDesktop, not by MuseApp. Start MuseApp and sign in first, then open MuseDesktop and select its Muse provider. The local bridge uses a random token shared through the current Windows user's AppData directory; it binds only to 127.0.0.1 and does not enable CORS. Screenshots are forwarded only when MuseDesktop includes an image in its request, so MuseDesktop's own screen-sharing and approval controls remain authoritative.

@@ -234,26 +234,34 @@ class MuseBrowserSession {
     return this.getStatus();
   }
 
-  async sendMessage(text) {
+  async sendMessage(text, { image = null, signal } = {}) {
     if (typeof text !== 'string' || !text.trim() || text.length > 30000)
       throw new Error('Message must contain 1 to 30,000 characters.');
+    if (signal?.aborted) throw new Error('Cancelled');
     if (!this.status.connected)
       throw new Error('Muse is not signed in. Open MuseApp and sign in first.');
     return this.queue.run(async () => {
+      if (signal?.aborted) throw new Error('Cancelled');
       const fresh = await this.checkPage();
+      if (signal?.aborted) throw new Error('Cancelled');
       if (!fresh.connected)
         throw new Error('Muse session is no longer ready. Reconnect before sending another request.');
       this.setStatus('sending', true, 'Sending your request to Muse…');
       try {
-        const response = await this.adapter.send(text);
+        const response = await this.adapter.send(text, { image, signal });
         this.setStatus('connected', true, 'Muse replied. Your browser can stay hidden.');
         this.onLog('Received a reply from Muse.');
         return { ok: true, text: response.text, receivedAt: response.receivedAt };
       } catch (error) {
         const message = String(error.message || error).slice(0, 240);
-        if (/signed out|sign in/i.test(message))
+        if (signal?.aborted || /^cancelled$/i.test(message)) {
+          await this.checkPage();
+          this.onLog('Muse request was cancelled.');
+        } else if (/signed out|sign in/i.test(message)) {
           this.setStatus('needs-login', false, 'Muse sign-in is required again.');
-        else this.setStatus('error', false, 'Muse request failed. Check the browser window before retrying.');
+        } else {
+          this.setStatus('error', false, 'Muse request failed. Check the browser window before retrying.');
+        }
         this.onLog('Muse request failed: ' + message);
         throw error;
       }

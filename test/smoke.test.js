@@ -47,6 +47,15 @@ test('sending a message does not show the hidden browser window', () => {
   assert.match(method, /this\.adapter\.send\(text\)/);
 });
 
+test('MuseApp exposes a localhost-only authenticated MuseDesktop bridge', () => {
+  const source = read('src/main/muse/desktop-bridge.js');
+  assert.match(source, /127\\.0\\.0\\.1/);
+  assert.match(source, /timingSafeEqual/);
+  assert.match(source, /authorization/i);
+  assert.match(source, /desktop-bridge\\.json/);
+  assert.match(source, /museSession\\.sendMessage\\(body\\.text, \\{ image, signal: controller\\.signal \\}\\)/);
+});
+
 test('page adapter never reads cookies or reports a send without a reply', () => {
   const source = read('src/main/muse/page-adapter.js');
   assert.doesNotMatch(source, /document\.cookie/);

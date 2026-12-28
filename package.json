@@ -5,10 +5,12 @@
   "description": "Windows desktop companion with a private persistent Muse browser session",
   "author": "huzaifa818",
   "main": "src/main/index.js",
-  "os": ["win32"],
+  "os": [
+    "win32"
+  ],
   "scripts": {
     "start": "electron .",
-    "check": "node --check src/main/index.js && node --check src/main/muse/browser-session.js && node --check src/main/muse/page-adapter.js && node --check src/main/muse/task-queue.js && node --check src/preload/index.js && node --check src/renderer/app.js",
+    "check": "node --check src/main/index.js && node --check src/main/muse/browser-session.js && node --check src/main/muse/page-adapter.js && node --check src/main/muse/task-queue.js && node --check src/preload/index.js && node --check src/renderer/app.js && node --check src/main/muse/desktop-bridge.js",
     "test": "node --test",
     "build:win": "electron-builder --win nsis portable"
   },
@@ -28,7 +30,10 @@
       "package.json"
     ],
     "win": {
-      "target": ["nsis", "portable"],
+      "target": [
+        "nsis",
+        "portable"
+      ],
       "artifactName": "MuseApp-${version}-${arch}.${ext}"
     },
     "nsis": {
