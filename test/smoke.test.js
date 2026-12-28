@@ -1,0 +1,10 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.join(__dirname, '..');
+test('package metadata is Windows desktop app', () => { const p = require('../package.json'); assert.equal(p.name, 'museapp'); assert.ok(p.build.win.target.includes('nsis')); });
+test('renderer disables direct Node integration', () => { const s = fs.readFileSync(path.join(root, 'src/main/index.js'), 'utf8'); assert.match(s, /nodeIntegration:\s*false/); assert.match(s, /contextIsolation:\s*true/); });
+test('preload exposes a narrow API', () => { const s = fs.readFileSync(path.join(root, 'src/preload/index.js'), 'utf8'); assert.match(s, /contextBridge\.exposeInMainWorld/); assert.doesNotMatch(s, /require\(['"]child_process/); });
+test('session uses persistent isolated partition', () => { const s = fs.readFileSync(path.join(root, 'src/main/muse/browser-session.js'), 'utf8'); assert.match(s, /persist:museapp/); });
+test('page adapter does not read browser cookies', () => { const s = fs.readFileSync(path.join(root, 'src/main/muse/page-adapter.js'), 'utf8'); assert.doesNotMatch(s, /document\.cookie/); });
