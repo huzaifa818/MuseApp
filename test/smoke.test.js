@@ -49,11 +49,11 @@ test('sending a message does not show the hidden browser window', () => {
 
 test('MuseApp uses the built-in localhost MuseDesktop client', () => {
   const source = read('src/main/muse/desktop-client.js');
-  assert.match(source, /127\\.0\\.0\\.1/);
-  assert.match(source, /pair\\/auto/);
-  assert.match(source, /muse\\/queue/);
-  assert.match(source, /muse\\/reply/);
-  assert.match(source, /redirect:\\s*'error'/);
+  assert.match(source, /127\.0\.0\.1/);
+  assert.match(source, /pair\/auto/);
+  assert.match(source, /muse\/queue/);
+  assert.match(source, /muse\/reply/);
+  assert.match(source, /redirect:\s*'error'/);
 });
 
 test('page adapter never reads cookies or reports a send without a reply', () => {
