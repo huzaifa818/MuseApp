@@ -10,7 +10,7 @@
   ],
   "scripts": {
     "start": "electron .",
-    "check": "node --check src/main/index.js && node --check src/main/muse/browser-session.js && node --check src/main/muse/page-adapter.js && node --check src/main/muse/task-queue.js && node --check src/preload/index.js && node --check src/renderer/app.js && node --check src/main/muse/desktop-bridge.js",
+    "check": "node --check src/main/index.js && node --check src/main/muse/browser-session.js && node --check src/main/muse/page-adapter.js && node --check src/main/muse/task-queue.js && node --check src/preload/index.js && node --check src/renderer/app.js && node --check src/main/muse/desktop-bridge.js && node --check src/main/muse/desktop-client.js",
     "test": "node --test",
     "build:win": "electron-builder --win nsis portable"
   },
