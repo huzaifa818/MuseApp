@@ -33,13 +33,16 @@
       "target": [
         "nsis",
         "portable"
-      ],
-      "artifactName": "MuseApp-${version}-${arch}.${ext}"
+      ]
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "perMachine": false
+      "perMachine": false,
+      "artifactName": "MuseApp-${version}-${arch}-Setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "MuseApp-${version}-${arch}-Portable.${ext}"
     }
   }
 }
