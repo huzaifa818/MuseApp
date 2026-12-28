@@ -13,6 +13,8 @@ test('package metadata is a pinned Windows desktop app', () => {
   assert.equal(p.devDependencies.electron, '45.8.2');
   assert.ok(p.build.win.target.includes('nsis'));
   assert.ok(p.build.win.target.includes('portable'));
+  assert.equal(p.build.nsis.artifactName, 'MuseApp-${version}-${arch}-Setup.${ext}');
+  assert.equal(p.build.portable.artifactName, 'MuseApp-${version}-${arch}-Portable.${ext}');
 });
 
 test('main renderer disables Node integration and enables isolation', () => {
